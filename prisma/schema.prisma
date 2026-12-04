@@ -1,0 +1,227 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Employee {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  email     String    @unique
+  name      String
+  hash      String
+  role      String
+  rate      Int       @default(35)
+  hourly    Int       @default(0)
+  sessions  Session[]
+  jobs      Job[]
+  slots     Slot[]
+}
+
+model Session {
+  id         String    @id @default(uuid())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id])
+  token      String    @unique
+  expires    DateTime
+}
+
+model Client {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  name      String
+  phone     String    @unique
+  cars      Car[]
+}
+
+model Car {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  clientId  String
+  client    Client    @relation(fields: [clientId], references: [id])
+  plate     String    @unique
+  vin       String?   @unique
+  brand     String
+  model     String
+  year      Int?
+  km        Int       @default(0)
+  due       DateTime?
+  dueKm     Int?
+  jobs      Job[]
+  slots     Slot[]
+}
+
+model Slot {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  carId     String
+  car       Car       @relation(fields: [carId], references: [id])
+  masterId  String
+  master    Employee  @relation(fields: [masterId], references: [id])
+  bay       String
+  start     DateTime
+  end       DateTime
+  job       Job?
+
+  @@index([bay, start, end])
+  @@index([masterId, start, end])
+}
+
+model Job {
+  id         String     @id @default(uuid())
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  deletedAt  DateTime?
+  number     Int        @unique @default(autoincrement())
+  carId      String
+  car        Car        @relation(fields: [carId], references: [id])
+  masterId   String
+  master     Employee   @relation(fields: [masterId], references: [id])
+  slotId     String?    @unique
+  slot       Slot?      @relation(fields: [slotId], references: [id])
+  complaint  String
+  km         Int
+  photo      String?
+  status     Int        @default(0)
+  discount   Int        @default(0)
+  approval   String?
+  decision   String?
+  approvedAt DateTime?
+  lines      Line[]
+  payments   Payment[]
+  history    History[]
+  moves      Movement[]
+
+  @@index([masterId, status])
+}
+
+model History {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  jobId     String
+  job       Job       @relation(fields: [jobId], references: [id])
+  status    Int
+  actor     String
+}
+
+model Service {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  name      String    @unique
+  price     Int
+  minutes   Int
+  lines     Line[]
+}
+
+model Part {
+  id        String     @id @default(uuid())
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+  name      String     @unique
+  price     Int
+  stock     Int        @default(0)
+  reserved  Int        @default(0)
+  minimum   Int        @default(1)
+  lines     Line[]
+  moves     Movement[]
+}
+
+model Supplier {
+  id        String     @id @default(uuid())
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+  name      String     @unique
+  moves     Movement[]
+}
+
+model Movement {
+  id         String    @id @default(uuid())
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  partId     String
+  part       Part      @relation(fields: [partId], references: [id])
+  supplierId String?
+  supplier   Supplier? @relation(fields: [supplierId], references: [id])
+  jobId      String?
+  job        Job?      @relation(fields: [jobId], references: [id])
+  qty        Int
+  reference  String
+}
+
+model Line {
+  id          String    @id @default(uuid())
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  jobId       String
+  job         Job       @relation(fields: [jobId], references: [id])
+  serviceId   String?
+  service     Service?  @relation(fields: [serviceId], references: [id])
+  partId      String?
+  part        Part?     @relation(fields: [partId], references: [id])
+  name        String
+  qty         Int
+  price       Int
+  minutes     Int
+  done        Boolean   @default(false)
+  completedAt DateTime?
+
+  @@index([jobId])
+}
+
+model Payment {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  jobId     String
+  job       Job       @relation(fields: [jobId], references: [id])
+  amount    Int
+  method    String
+  receipt   String    @unique
+}
+
+model Notice {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  recipient String
+  message   String
+  channel   String
+  key       String    @unique
+  state     String    @default("queued")
+}
+
+model Audit {
+  id        String    @id @default(uuid())
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  deletedAt DateTime?
+  actor     String
+  action    String
+  entity    String
+
+  @@index([createdAt])
+}
